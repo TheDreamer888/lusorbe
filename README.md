@@ -1,90 +1,70 @@
-# Aegis
+# Lusorbe (Aegis)
 
-Monorepo organizado em três áreas: `apps/`, `services/` e `infra/`.
+Monorepo: `apps/` · `services/` · `infra/`
+
+## Instalação rápida
+
+```bash
+cp .env.example .env          # edita POSTGRES_PASSWORD, REDIS_PASSWORD, secrets
+bash infra/scripts/setup.sh  # ou: pnpm run setup
+```
+
+### Opção A — só frontend (mais rápido)
+
+```bash
+pnpm run dev
+# http://localhost:5173
+```
+
+API Python à parte (opcional):
+
+```bash
+cd services/api-python && poetry install && poetry run uvicorn src.app.main:app --reload
+```
+
+### Opção B — stack core (Docker, sem Rust/.NET)
+
+```bash
+pnpm run up
+# frontend  http://localhost:5173
+# api       http://localhost:8000
+```
+
+### Opção C — stack completa
+
+```bash
+pnpm run up:full
+```
+
+| Serviço    | URL |
+|------------|-----|
+| Frontend   | http://localhost:5173 |
+| API Python | http://localhost:8000 |
+| API Rust   | http://localhost:3000 (só `full`) |
+| API .NET   | http://localhost:8080 (só `full`) |
+
+Parar: `pnpm run down` · Logs: `pnpm run logs`
 
 ## Estrutura
 
 ```
-apps/
-  frontend/          React + Vite + TypeScript (UI, autenticação/WebAuthn)
-services/
-  api-python        FastAPI (API principal, DNS via Cloudflare, scoring de risco)
-  api-rust          Axum (API de alta performance, Postgres/Redis)
-  api-dotnet        ASP.NET (serviço .NET 10)
-infra/
-  scripts/            Scripts de manutenção e verificação
-  arquitetura.sh      Diagrama textual da arquitetura em camadas
-.github/workflows/    CI/CD (inclui sincronização de DNS com a Cloudflare)
+apps/frontend          React + Vite + TypeScript
+services/api-python    FastAPI (auth, risk) — backend principal
+services/api-rust      Axum (skeleton)
+services/api-dotnet    ASP.NET (skeleton)
+infra/scripts          setup e manutenção
 ```
 
 ## Pré-requisitos
 
-- Node.js 24 e pnpm 10
-- Python 3.12 e Poetry
-- Rust e Cargo
-- .NET SDK 10
-- Docker Desktop, para executar a stack completa
+| Caminho | Precisas de |
+|---------|-------------|
+| Frontend only | Node 24 + pnpm 10 |
+| API Python local | Python 3.12 + Poetry |
+| Docker core/full | Docker Desktop |
 
-## Comandos pela raiz
+## Segurança
 
-```powershell
-pnpm install
-pnpm run build
-pnpm run lint:frontend
-pnpm run check:python
-pnpm run check:rust
-pnpm run check:dotnet
-```
-
-Os comandos `check:*` dependem do SDK correspondente instalado no ambiente. O
-workspace pnpm gerencia somente `apps/*`; cada serviço mantém o próprio
-manifesto e ciclo de build.
-
-## Como executar cada serviço
-
-### Frontend (`apps/frontend`)
-```powershell
-pnpm --filter frontend dev
-pnpm --filter frontend test
-pnpm --filter frontend lint
-pnpm --filter frontend build
-```
-
-### API Python (`services/api-python`)
-```powershell
-cd services/api-python
-poetry install
-poetry run uvicorn src.app.main:app --reload
-```
-
-### API Rust (`services/api-rust`)
-```powershell
-cd services/api-rust
-cargo run
-```
-
-### API .NET (`services/api-dotnet`)
-```powershell
-cd services/api-dotnet/WebApplication1
-dotnet run
-```
-
-## Stack completa com Docker
-
-```powershell
-docker compose up --build
-```
-
-Serviços publicados localmente: frontend em `http://localhost:5173`, API
-Python em `http://localhost:8000`, API Rust em `http://localhost:3000` e API
-.NET em `http://localhost:8080`.
-
-## Variáveis de ambiente
-
-Copie `.env.example` e `.env.auth.example` para os serviços que precisar. Nunca
-faça commit de ficheiros `.env` reais.
-
-## Contribuição e governança
-
-- Veja `CONTRIBUTING.md` para o fluxo de branches, checks obrigatórios e organização do GitHub.
-- Veja `SECURITY.md` para a política de reporte de vulnerabilidades.
+- Nunca commits `.env`
+- Portas Docker só em `127.0.0.1`
+- Ver `SECURITY.md` e `CONTRIBUTING.md`
