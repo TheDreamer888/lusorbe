@@ -1,5 +1,4 @@
 """Testes do middleware de firewall com uma app mínima."""
-import pytest
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import StreamingResponse
 from fastapi.testclient import TestClient

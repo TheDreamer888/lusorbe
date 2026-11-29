@@ -22,8 +22,11 @@ import os
 import re
 import time
 from collections import defaultdict, deque
+from urllib.parse import unquote_plus
 
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
+
+from src.app import threat_feeds
 
 MAX_BODY_BYTES = int(os.getenv("FIREWALL_MAX_BODY_BYTES", str(1024 * 1024)))
 RATE_LIMIT = int(os.getenv("FIREWALL_RATE_PER_MINUTE", "120"))
@@ -40,6 +43,39 @@ _PROBE = re.compile(
 )
 _STRIKE_STATUSES = {403, 429}
 _DOCS_PATHS = {"/docs", "/redoc"}
+
+# Assinaturas de ataque no caminho e na query string (aproveitadas do PR #46). O corpo
+# não é inspecionado: o assistente recebe legitimamente texto com SQL ou código.
+_SIGNATURES: tuple[tuple[str, re.Pattern[str]], ...] = (
+    ("travessia de diretórios", re.compile(r"(?:\.\./|\.\.\\|/\.\.(?:/|$)|%2e%2e)", re.IGNORECASE)),
+    ("injeção SQL", re.compile(
+        r"(?:\bunion\b[\s(]+(?:all\s+)?select\b|'\s*or\s*'?\d+'?\s*=\s*'?\d|\bor\s+1\s*=\s*1\b|\bsleep\s*\(\s*\d"
+        r"|\bbenchmark\s*\(|\binformation_schema\b|;\s*(?:drop|truncate|alter)\s+table\b|\bxp_cmdshell\b)",
+        re.IGNORECASE)),
+    ("XSS", re.compile(
+        r"(?:<\s*script\b|javascript\s*:|\bon(?:error|load|mouseover|focus|click)\s*=|document\.cookie)",
+        re.IGNORECASE)),
+    ("injeção de comandos", re.compile(
+        r"(?:[;|`]|\$\()\s*(?:cat|wget|curl|bash|sh|nc|ncat|powershell|python|perl|rm|chmod)\s", re.IGNORECASE)),
+    ("SSRF para metadados cloud", re.compile(
+        r"(?:169\.254\.169\.254|metadata\.google\.internal|100\.100\.100\.200|fd00:ec2::254)", re.IGNORECASE)),
+)
+_SCANNER_UA = re.compile(
+    r"(?:sqlmap|nikto|nmap|masscan|zgrab|nuclei|acunetix|wpscan|dirbuster|gobuster|ffuf|feroxbuster"
+    r"|havij|netsparker|w3af|openvas|nessus|commix)",
+    re.IGNORECASE,
+)
+
+
+def attack_signature(path: str, query: str, user_agent: str) -> str | None:
+    """Nome do ataque reconhecido no pedido, ou None."""
+    target = f"{path}?{unquote_plus(query)}" if query else path
+    for label, pattern in _SIGNATURES:
+        if pattern.search(target):
+            return label
+    if _SCANNER_UA.search(user_agent):
+        return "scanner automático"
+    return None
 
 _BASE_HEADERS = [
     (b"x-content-type-options", b"nosniff"),
@@ -104,13 +140,21 @@ class _State:
 
 
 class FirewallMiddleware:
-    def __init__(self, app: ASGIApp, production: bool | None = None) -> None:
+    def __init__(
+        self,
+        app: ASGIApp,
+        production: bool | None = None,
+        feeds: threat_feeds.ThreatFeeds | None = None,
+    ) -> None:
         self.app = app
         self.state = _State()
         if production is None:
             # Mesmo critério de main.py: só ENV=production liga o HSTS.
             production = os.getenv("ENV", "development").lower() == "production"
         self.headers = _BASE_HEADERS + ([_HSTS] if production else [])
+        # Listas de reputação: injetadas nos testes; por omissão só em produção.
+        self.feeds = feeds if feeds is not None else (threat_feeds.ThreatFeeds() if threat_feeds.enabled() else None)
+        self._auto_refresh = feeds is None
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
@@ -125,10 +169,25 @@ class FirewallMiddleware:
         if st.is_banned(ip, now):
             await self._reject(send, 403, b"Acesso temporariamente bloqueado.")
             return
+        if self.feeds is not None:
+            if self._auto_refresh:
+                self.feeds.ensure_started()
+            if self.feeds.ranges.contains_ip(ip):
+                await self._reject(send, 403, b"Acesso bloqueado: rede com reputacao maliciosa.")
+                return
         path = scope.get("path", "")
         if _PROBE.match(path):
             st.strike(ip, now, weight=5)
             await self._reject(send, 404, b"Not Found")
+            return
+        user_agent = next((v for k, v in scope.get("headers", []) if k == b"user-agent"), b"")
+        if attack_signature(
+            path,
+            scope.get("query_string", b"").decode("latin-1"),
+            user_agent.decode("latin-1"),
+        ):
+            st.strike(ip, now, weight=5)
+            await self._reject(send, 403, b"Pedido bloqueado.")
             return
         if st.over_rate(ip, now):
             st.strike(ip, now)
