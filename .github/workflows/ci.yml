@@ -33,6 +33,31 @@ jobs:
       - run: pnpm --filter frontend lint
       - run: pnpm --filter frontend test
       - run: pnpm --filter frontend build
+      # Os cabeçalhos de segurança para alojamento estático e para o Caddy saem do build.
+      - run: test -s apps/frontend/dist/_headers && test -s apps/frontend/dist/security-headers.caddy
+
+  frontend-image:
+    name: Frontend image (Caddy)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Construir a imagem
+        run: docker build -f apps/frontend/Dockerfile --build-arg VITE_API_BASE_URL=https://api.example.test -t lusorbe-frontend:ci .
+      - name: Validar o Caddyfile
+        run: docker run --rm lusorbe-frontend:ci caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+      - name: Arrancar e verificar respostas e cabeçalhos
+        run: |
+          docker run -d --name app -p 8080:80 lusorbe-frontend:ci
+          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8080/healthz && break; sleep 1; done
+          curl -fsS -D headers.txt -o index.html http://127.0.0.1:8080/
+          grep -qi '<div id="root">' index.html
+          grep -qi '^content-security-policy:.*connect-src .self. https://api.example.test' headers.txt
+          grep -qi '^x-frame-options: DENY' headers.txt
+          if grep -qi '^server:' headers.txt; then echo "Cabeçalho Server exposto"; exit 1; fi
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/_headers)" = 404
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/qualquer/coisa)" = 200
+          docker logs app
+          docker rm -f app
 
   python:
     name: Python API

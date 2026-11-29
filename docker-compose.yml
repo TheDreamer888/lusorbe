@@ -78,10 +78,15 @@ services:
       Cors__AllowedOrigins: ${CORS_ORIGINS:-http://localhost:5173}
 
   frontend:
+    # App estática servida pelo Caddy (ver apps/frontend/Dockerfile e docs/deploy.md).
     build:
-      context: ./apps/frontend
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: apps/frontend/Dockerfile
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8000}
     restart: unless-stopped
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-:80}
     ports:
       - "127.0.0.1:5173:80"
     depends_on:
