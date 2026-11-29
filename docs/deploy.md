@@ -56,6 +56,29 @@ As imagens base estão fixas por versão e digest (`node:24.22.3-alpine`,
 `caddy:2.11.9-alpine`), verificadas no Docker Hub antes de as usar. Ao atualizar,
 escolhe versões com pelo menos 7 dias e atualiza o digest.
 
+## API atrás de um proxy
+
+A API tem uma firewall própria (`services/api-python/src/app/firewall.py`): limite de
+pedidos por IP, bloqueio de sondagens (`/.env`, `/wp-admin`…) e de corpos grandes.
+Em produção (`ENV=production`) também esconde `/docs` e `/openapi.json`.
+
+Se a API estiver atrás da Cloudflare ou de um balanceador, o uvicorn tem de ler o
+IP real do visitante, senão todos parecem o mesmo IP e o limite bloqueia toda a gente:
+
+```bash
+uvicorn src.app.main:app --proxy-headers --forwarded-allow-ips=<IP do proxy>
+```
+
+Limites ajustáveis por variável de ambiente: `FIREWALL_RATE_PER_MINUTE` (120),
+`FIREWALL_STRIKES_BEFORE_BAN` (20), `FIREWALL_BAN_SECONDS` (900),
+`FIREWALL_MAX_BODY_BYTES` (1 MiB).
+
+## Cloudflare
+
+Se o domínio passar pela Cloudflare, a proteção da zona (HTTPS, TLS, regras de
+firewall e limite de pedidos) está como código em `infra/cloudflare/`. Ver o
+README dessa pasta.
+
 ## Verificação no CI
 
 O job **Frontend image (Caddy)** constrói a imagem, valida o Caddyfile, arranca o

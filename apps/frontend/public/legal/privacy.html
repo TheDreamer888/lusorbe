@@ -82,8 +82,8 @@
             <td>8 horas. O acesso à administração expira ao fim de 1 hora, mesmo com a sessão ativa.</td>
           </tr>
           <tr>
-            <td><strong>Endereço IP, temporariamente:</strong> contagem de pedidos por IP.</td>
-            <td>Travar ataques de força bruta e spam.</td>
+            <td><strong>Endereço IP, temporariamente:</strong> contagem de pedidos por IP e, se um IP fizer pedidos abusivos (por exemplo, procurar ficheiros de configuração), um bloqueio temporário.</td>
+            <td>Travar ataques de força bruta, spam e sondagens automáticas.</td>
             <td>Interesse legítimo na segurança do serviço (alínea f).</td>
             <td>No máximo 1 hora; os contadores apagam-se sozinhos.</td>
           </tr>
@@ -122,6 +122,7 @@
       <li><strong>GitHub (Microsoft), EUA:</strong> aloja a página inicial e, como qualquer servidor web, recebe o teu endereço IP ao abri-la.</li>
       <li><strong>Serviço de login que escolheres</strong> (Google, Microsoft, GitHub, GitLab, Apple, Discord): fica a saber que entraste na Lusorbe, segundo a política dele.</li>
       <li><strong>Alojamento da API e da base de dados:</strong> <span class="todo">nome do fornecedor e país</span>.</li>
+      <li><strong>Proteção de rede e CDN:</strong> <span class="todo">se o domínio passar pela Cloudflare: Cloudflare, Inc., EUA — recebe o teu endereço IP e os pedidos para filtrar ataques; caso contrário, apagar esta linha</span>.</li>
       <li><strong>Anthropic, EUA:</strong> só se usares o assistente. Recebe o texto da conversa para gerar a resposta, como subcontratante.</li>
       <li><strong>Stripe:</strong> só se subscreveres o Pro. Processa o pagamento e guarda os dados do cartão, segundo a política de privacidade dela. <span class="todo">entidade da Stripe contratante e país</span></li>
     </ul>

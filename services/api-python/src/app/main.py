@@ -1,7 +1,10 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+import os
+
 from src.app.config import settings
+from src.app.firewall import FirewallMiddleware
 from src.app.routers.dns import router as dns_router
 from src.app.auth.routes import router as auth_router
 from src.app.admin.routes import router as admin_router
@@ -33,11 +36,18 @@ def _operation_id(route) -> str:
     return f"{tag}_{route.name}"
 
 
+_PRODUCTION = os.getenv("ENV", "development").lower() == "production"
+
+# Em produção não se expõe a documentação interativa nem o esquema: o contrato
+# público é o SDK (packages/sdk/openapi.json, gerado por scripts/export_openapi.py).
 app = FastAPI(
     title=settings.app_name,
     version="1.0.0",
     description="API da Lusorbe: autenticação, lista de espera e administração.",
     generate_unique_id_function=_operation_id,
+    docs_url=None if _PRODUCTION else "/docs",
+    redoc_url=None if _PRODUCTION else "/redoc",
+    openapi_url=None if _PRODUCTION else "/openapi.json",
 )
 
 app.add_middleware(
@@ -50,6 +60,9 @@ app.add_middleware(
     # repetiria pedidos que vão falhar (limite diário do assistente, logins).
     expose_headers=["Retry-After"],
 )
+# Adicionado por último para ser a camada mais externa: sondagens, limites por IP e
+# corpos grandes são cortados antes de chegar ao CORS e às rotas.
+app.add_middleware(FirewallMiddleware, production=_PRODUCTION)
 
 app.include_router(dns_router)
 app.include_router(auth_router)
