@@ -69,6 +69,12 @@ IP real do visitante, senão todos parecem o mesmo IP e o limite bloqueia toda a
 uvicorn src.app.main:app --proxy-headers --forwarded-allow-ips=<IP do proxy>
 ```
 
+Em produção a firewall também bloqueia IPs de listas públicas de redes maliciosas
+(FireHOL nível 1, Spamhaus DROP, Emerging Threats), descarregadas a cada 6 h pela
+própria API, e pedidos com assinaturas de ataque no caminho ou na query (SQL, XSS,
+travessia de diretórios, metadados cloud, scanners). O servidor precisa de saída
+HTTPS para esses três endereços; `FIREWALL_THREAT_FEEDS=off` desliga as listas.
+
 Limites ajustáveis por variável de ambiente: `FIREWALL_RATE_PER_MINUTE` (120),
 `FIREWALL_STRIKES_BEFORE_BAN` (20), `FIREWALL_BAN_SECONDS` (900),
 `FIREWALL_MAX_BODY_BYTES` (1 MiB).
