@@ -1,3 +1,6 @@
+# Core (rápido): postgres + redis + api-python + frontend
+# Full:          docker compose --profile full up --build
+
 services:
   postgres:
     image: postgres:16.4-alpine
@@ -53,30 +56,6 @@ services:
       redis:
         condition: service_healthy
 
-  api-rust:
-    build:
-      context: ./services/api-rust
-      dockerfile: Dockerfile
-    restart: unless-stopped
-    environment:
-      DATABASE_URL: postgres://${POSTGRES_USER:-protectia}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-protectia}
-      PORT: 3000
-    ports:
-      - "127.0.0.1:3000:3000"
-    depends_on:
-      postgres:
-        condition: service_healthy
-
-  api-dotnet:
-    build:
-      context: ./services/api-dotnet
-    restart: unless-stopped
-    ports:
-      - "127.0.0.1:8080:8080"
-    environment:
-      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
-      Cors__AllowedOrigins: ${CORS_ORIGINS:-http://localhost:5173}
-
   frontend:
     # App estática servida pelo Caddy (ver apps/frontend/Dockerfile e docs/deploy.md).
     build:
@@ -92,10 +71,33 @@ services:
     depends_on:
       api-python:
         condition: service_started
-      api-rust:
-        condition: service_started
-      api-dotnet:
-        condition: service_started
+
+  # --- opcional: docker compose --profile full up --build ---
+  api-rust:
+    profiles: ["full"]
+    build:
+      context: ./services/api-rust
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-protectia}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-protectia}
+      PORT: 3000
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api-dotnet:
+    profiles: ["full"]
+    build:
+      context: ./services/api-dotnet
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
+      Cors__AllowedOrigins: ${CORS_ORIGINS:-http://localhost:5173}
 
 volumes:
   postgres_data:
