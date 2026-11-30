@@ -14,6 +14,8 @@ packages/sdk/           @lusorbe/sdk — cliente TS gerado a partir do OpenAPI d
 services/api-python/    FastAPI — a API real (auth, admin, lista de espera, assistente, DNS)
 services/api-rust/      Axum — esqueleto (só /health)
 services/api-dotnet/    ASP.NET — esqueleto (só /health)
+services/guardian/      Lusorbe Guardian — vigilância local de processos e rede (Windows, psutil)
+infra/cloudflare/       Proteção da zona Cloudflare como código (simula por omissão)
 apps/frontend/public/legal/  Termos e privacidade (HTML estático)
 ```
 
@@ -84,6 +86,9 @@ poetry run uvicorn src.app.main:app --reload   # http://localhost:8000
   webhook assinado (`STRIPE_WEBHOOK_SECRET`), relendo a subscrição na Stripe; nunca
   pelo cliente. Nos testes injeta um cliente falso com `set_client()`.
 - `config.py` — `Settings` e `redact()`: usa-o antes de registar corpos de pedidos.
+- `firewall.py` — middleware mais externo: limite por IP, sondagens, corpos grandes,
+  cabeçalhos. 401 não conta para banir (sessões expiradas). Os testes sobem os
+  limites em `tests/conftest.py`; os limites reais testam-se em `test_firewall.py`.
 - `/api/protect/risk-score` é uma heurística por hash, **não** um modelo: não a
   apresentes como deteção real.
 
