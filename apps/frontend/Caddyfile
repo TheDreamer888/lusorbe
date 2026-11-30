@@ -1,0 +1,32 @@
+# Servidor da app em Docker (substitui o nginx).
+#
+# SITE_ADDRESS decide como serve:
+#   :80                 só HTTP, atrás de outro proxy ou para testes locais (por omissão);
+#   app.exemplo.pt      HTTPS automático com certificado Let's Encrypt (precisa das portas 80 e 443).
+# Os cabeçalhos de segurança vêm do build (security-headers.caddy), iguais aos do alojamento estático.
+{
+	admin off
+}
+
+{$SITE_ADDRESS::80} {
+	root * /srv
+	encode zstd gzip
+	import /srv/security-headers.caddy
+
+	# Saúde para o HEALTHCHECK, sem tocar nos ficheiros.
+	handle /healthz {
+		respond "ok" 200
+	}
+
+	# Ficheiros internos do build que não devem ser servidos.
+	@internal path /_headers /security-headers.caddy
+	handle @internal {
+		respond 404
+	}
+
+	# A app usa rotas com # (sem reescritas); endereços desconhecidos voltam ao início.
+	handle {
+		try_files {path} /index.html
+		file_server
+	}
+}

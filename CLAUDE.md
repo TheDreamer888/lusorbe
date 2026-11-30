@@ -63,6 +63,10 @@ poetry run uvicorn src.app.main:app --reload   # http://localhost:8000
   desbloquear uma instalação; resolve a dependência.
 - **docker-compose:** portas só em `127.0.0.1`, passwords de Postgres/Redis sem valor
   por omissão.
+- **Publicação da app:** sem nginx. Site estático (`_headers`) ou Docker com Caddy
+  (`apps/frontend/Dockerfile`, contexto na raiz). Os cabeçalhos de segurança saem só
+  de `apps/frontend/security-headers.mjs`; não os escrevas à mão noutro sítio. Imagens
+  Docker fixas por versão e digest. Ver `docs/deploy.md`.
 
 ## Arquitetura da API (services/api-python/src/app/)
 

@@ -1,0 +1,64 @@
+# Publicar a app
+
+A app (`apps/frontend`) é um site estático: o build gera HTML, JS e CSS em
+`apps/frontend/dist`. Não precisa de servidor próprio. Usa rotas com `#`, por isso
+funciona em qualquer alojamento sem regras de reescrita.
+
+O único valor obrigatório é o endereço da API, definido no build:
+
+```bash
+VITE_API_BASE_URL=https://api.exemplo.pt pnpm --filter frontend build
+```
+
+O build escreve também os cabeçalhos de segurança (política de conteúdo, proteção
+contra iframes, HSTS quando a API usa HTTPS) a partir de
+`apps/frontend/security-headers.mjs`, em dois formatos:
+
+| Ficheiro em `dist/` | Usado por |
+|---|---|
+| `_headers` | Cloudflare Pages, Netlify e outros que leem este formato |
+| `security-headers.caddy` | a imagem Docker (Caddy) |
+
+Assim, qualquer das opções abaixo serve a mesma política.
+
+## Opção 1 — Alojamento estático (recomendado)
+
+Cloudflare Pages ou Netlify:
+
+- comando de build: `pnpm install --frozen-lockfile --ignore-scripts && pnpm --filter frontend build`
+- pasta a publicar: `apps/frontend/dist`
+- variável de ambiente do build: `VITE_API_BASE_URL`
+
+Os cabeçalhos de `_headers` são aplicados automaticamente.
+
+GitHub Pages e CDNs que não leem `_headers` servem a app, mas sem esses cabeçalhos;
+nesse caso configura-os no próprio CDN com os valores de `dist/_headers`.
+
+## Opção 2 — Docker (Caddy)
+
+A imagem constrói a app e serve-a com o Caddy. O contexto é a raiz do repositório,
+porque a app usa o SDK do workspace:
+
+```bash
+docker build -f apps/frontend/Dockerfile --build-arg VITE_API_BASE_URL=https://api.exemplo.pt -t lusorbe-app .
+docker run -p 8080:80 lusorbe-app                                   # só HTTP (atrás de outro proxy)
+docker run -p 80:80 -p 443:443 -e SITE_ADDRESS=app.exemplo.pt lusorbe-app   # HTTPS automático
+```
+
+- `SITE_ADDRESS=:80` (por omissão) serve só HTTP, para usar atrás de um proxy ou balanceador.
+- `SITE_ADDRESS=app.exemplo.pt` pede e renova o certificado HTTPS sozinho (Let's Encrypt);
+  o domínio tem de apontar para a máquina e as portas 80 e 443 têm de estar abertas.
+- `/healthz` responde `ok` para verificações de saúde.
+
+No `docker compose`, `VITE_API_BASE_URL` e `SITE_ADDRESS` vêm do `.env`.
+
+As imagens base estão fixas por versão e digest (`node:24.22.3-alpine`,
+`caddy:2.11.9-alpine`), verificadas no Docker Hub antes de as usar. Ao atualizar,
+escolhe versões com pelo menos 7 dias e atualiza o digest.
+
+## Verificação no CI
+
+O job **Frontend image (Caddy)** constrói a imagem, valida o Caddyfile, arranca o
+contentor e confirma a página, a política de conteúdo com o endereço da API, a
+proteção contra iframes, que o cabeçalho `Server` não é exposto e que `_headers`
+não é servido.

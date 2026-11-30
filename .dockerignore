@@ -1,0 +1,16 @@
+# Contexto de build a partir da raiz (apps/frontend/Dockerfile). Só entra o que o build precisa.
+**/node_modules
+**/dist
+**/.vite
+**/.env
+**/.env.*
+!**/.env.example
+.git
+.github
+.claude
+services
+infra
+docs
+**/*.log
+**/coverage
+**/__pycache__
