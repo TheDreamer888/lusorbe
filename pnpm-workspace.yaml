@@ -1,53 +1,32 @@
 packages:
-  - "apps/*"
-  - "services/*"
+  - 'apps/*'
 
-# Workspace
-sharedWorkspaceLockfile: true
-linkWorkspacePackages: false
-preferWorkspacePackages: false
-disallowWorkspaceCycles: true
-failIfNoMatch: true
-
-# Dependency resolution
+# Enforce reproducible, reviewed installations across developer machines and CI.
 engineStrict: true
+ignoreScripts: true
 saveExact: true
 strictPeerDependencies: true
-frozenLockfile: false
-
-# Security / supply chain
-minimumReleaseAge: 1440
-blockExoticSubdeps: true
-trustPolicy: no-downgrade
-strictSsl: true
-
-# Integrity
+audit: true
 verifyStoreIntegrity: true
 strictStorePkgContentCheck: true
-verifyDepsBeforeRun: install
+frozenLockfile: true
+sharedWorkspaceLockfile: true
+minimumReleaseAge: 1440
 
-# Install scripts: deny by default, allow only known packages
-ignoreScripts: true
-allowBuilds:
-  esbuild: true
-  sharp: true
-
-# Cache / reproducibility
+# Prefer verified local artifacts during transient registry outages, then retry HTTPS.
+strictSsl: true
 preferOffline: true
+fetchRetries: 4
+fetchRetryFactor: 2
+fetchRetryMintimeout: 10000
+fetchRetryMaxtimeout: 60000
 
-# Security audit policy
-audit:
-  level: moderate
+# Reject dependencies that transitively resolve from unreviewed Git or URL sources.
+blockExoticSubdeps: true
 
-# Native architectures used by this project
-supportedArchitectures:
-  os:
-    - linux
-    - android
-  cpu:
-    - x64
-    - arm64
+allowBuilds:
+  esbuild: false
 
-# Patch vulnerable transitive dependency
+# Patch vulnerable transitive dependency (vem do #21; o pnpm-lock.yaml regista este override).
 overrides:
   source-map-js: 1.2.2

@@ -1,7 +1,14 @@
 {
   "name": "aegis-platform",
   "private": true,
+  "packageManager": "pnpm@10.15.1",
   "scripts": {
+    "setup": "bash infra/scripts/setup.sh",
+    "dev": "pnpm --filter frontend dev",
+    "up": "docker compose up --build -d",
+    "up:full": "docker compose --profile full up --build -d",
+    "down": "docker compose --profile full down",
+    "logs": "docker compose logs -f --tail=100",
     "audit:security": "pnpm audit --audit-level high",
     "install:ci": "pnpm install --frozen-lockfile --ignore-scripts",
     "build:frontend": "pnpm --filter frontend build",
