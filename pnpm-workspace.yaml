@@ -26,3 +26,7 @@ blockExoticSubdeps: true
 
 allowBuilds:
   esbuild: false
+
+# Patch vulnerable transitive dependency (vem do #21; o pnpm-lock.yaml regista este override).
+overrides:
+  source-map-js: 1.2.2
