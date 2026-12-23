@@ -1,69 +1,105 @@
+# Atualizações automáticas do Lusorbe. O Dependabot cria PRs; as proteções da main continuam em vigor.
 version: 2
 updates:
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
-      interval: "weekly"
-      day: "monday"
-      time: "08:00"
+      interval: "cron"
+      cronjob: "0 8 * * *"
       timezone: "UTC"
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 10
     commit-message:
       prefix: "chore"
       include: "scope"
-    groups:
-      github-actions:
-        patterns:
-          - "*"
 
   - package-ecosystem: "npm"
-    directory: "/"
+    directories:
+      - "/"
+      - "/apps/frontend"
     schedule:
-      interval: "weekly"
-      day: "monday"
-      time: "08:15"
+      interval: "cron"
+      cronjob: "15 8 * * *"
       timezone: "UTC"
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 10
     commit-message:
       prefix: "chore"
       include: "scope"
     groups:
-      frontend-deps:
-        patterns:
-          - "*"
+      npm-patches:
+        applies-to: version-updates
+        patterns: ["*"]
+        update-types: ["patch"]
 
   - package-ecosystem: "pip"
     directory: "/services/api-python"
     schedule:
-      interval: "weekly"
-      day: "monday"
-      time: "08:30"
+      interval: "cron"
+      cronjob: "30 8 * * *"
       timezone: "UTC"
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 10
     commit-message:
       prefix: "chore"
       include: "scope"
+    groups:
+      pip-patches:
+        applies-to: version-updates
+        patterns: ["*"]
+        update-types: ["patch"]
 
   - package-ecosystem: "cargo"
     directory: "/services/api-rust"
     schedule:
-      interval: "weekly"
-      day: "monday"
-      time: "08:45"
+      interval: "cron"
+      cronjob: "45 8 * * *"
       timezone: "UTC"
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 10
     commit-message:
       prefix: "chore"
       include: "scope"
+    groups:
+      cargo-patches:
+        applies-to: version-updates
+        patterns: ["*"]
+        update-types: ["patch"]
 
   - package-ecosystem: "nuget"
     directory: "/services/api-dotnet/WebApplication1"
     schedule:
-      interval: "weekly"
-      day: "monday"
-      time: "09:00"
+      interval: "cron"
+      cronjob: "0 9 * * *"
       timezone: "UTC"
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 10
+    commit-message:
+      prefix: "chore"
+      include: "scope"
+    groups:
+      nuget-patches:
+        applies-to: version-updates
+        patterns: ["*"]
+        update-types: ["patch"]
+
+  - package-ecosystem: "docker"
+    directories:
+      - "/apps/frontend"
+      - "/services/api-python"
+      - "/services/api-rust"
+      - "/services/api-dotnet"
+    schedule:
+      interval: "cron"
+      cronjob: "15 9 * * *"
+      timezone: "UTC"
+    open-pull-requests-limit: 10
+    commit-message:
+      prefix: "chore"
+      include: "scope"
+
+  - package-ecosystem: "docker-compose"
+    directory: "/"
+    schedule:
+      interval: "cron"
+      cronjob: "30 9 * * *"
+      timezone: "UTC"
+    open-pull-requests-limit: 10
     commit-message:
       prefix: "chore"
       include: "scope"

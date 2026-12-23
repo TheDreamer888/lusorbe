@@ -1,0 +1,59 @@
+name: Dependabot triage
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, reopened, synchronize]
+
+# No checkout, no repository writes, no secrets and no auto-approval.
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  classify:
+    if: github.event.pull_request.user.login == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Read verified Dependabot metadata
+        id: metadata
+        uses: dependabot/fetch-metadata@d7267f607e9d3fb96fc2fbe83e0af444713e90b7
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Classify update without running PR code
+        env:
+          UPDATE_TYPE: ${{ steps.metadata.outputs.update-type }}
+          DEPENDENCY_TYPE: ${{ steps.metadata.outputs.dependency-type }}
+          UPDATED_DEPENDENCIES: ${{ steps.metadata.outputs.updated-dependencies-json }}
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json, os
+
+          try:
+              updates = json.loads(os.environ["UPDATED_DEPENDENCIES"])
+          except (ValueError, KeyError):
+              updates = []
+          if not isinstance(updates, list):
+              updates = []
+          flat = [x for x in updates if isinstance(x, dict)]
+          valid = bool(flat) and len(flat) == len(updates)
+          patch_only = valid and all(
+              x.get("updateType") == "version-update:semver-patch"
+              for x in flat
+          )
+          dev_only = valid and all(
+              x.get("dependencyType") == "direct:development"
+              for x in flat
+          )
+          recommendation = (
+              "Lower-risk development patches: review CI and CodeQL before merge."
+              if patch_only and dev_only
+              else "Manual review: production, major/minor, grouped or unclassified update."
+          )
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as out:
+              print("## Dependency update triage", file=out)
+              print(f"- Dependencies classified: {len(flat)}", file=out)
+              print(f"- {recommendation}", file=out)
+              print("- No merge or approval was performed. Branch requirements remain mandatory.", file=out)
+          PY
