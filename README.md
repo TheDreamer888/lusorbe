@@ -1,4 +1,4 @@
-# Lusorbe (Aegis)
+# Lusorbe
 
 Monorepo: `apps/` · `services/` · `infra/`
 
