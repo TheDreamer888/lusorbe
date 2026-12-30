@@ -6,18 +6,22 @@ para a zona necessária (princípio do menor privilégio).
 """
 from __future__ import annotations
 
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 import httpx
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Path
 from pydantic import BaseModel, Field
 
+from src.app.auth.dependencies import require_dns_admin
 from src.app.config import settings
 from src.pylibrary.logging import get_logger
 
 logger = get_logger(__name__)
 
-router = APIRouter(prefix="/api/dns", tags=["dns"])
+router = APIRouter(prefix="/api/dns", tags=["dns"], dependencies=[Depends(require_dns_admin)])
+
+# Os identificadores da Cloudflare têm 32 dígitos hexadecimais. Sem isto, «..» mudava o recurso atingido.
+RecordId = Annotated[str, Path(pattern=r"^[0-9a-f]{32}$")]
 
 CLOUDFLARE_API_BASE = "https://api.cloudflare.com/client/v4"
 
@@ -90,7 +94,7 @@ async def create_record(record: DNSRecordIn) -> dict[str, Any]:
 
 
 @router.patch("/records/{record_id}")
-async def update_record(record_id: str, record: DNSRecordUpdate) -> dict[str, Any]:
+async def update_record(record_id: RecordId, record: DNSRecordUpdate) -> dict[str, Any]:
     """Atualiza parcialmente um registo DNS existente."""
     token, zone_id = _require_config()
     payload = record.model_dump(exclude_none=True)
@@ -104,7 +108,7 @@ async def update_record(record_id: str, record: DNSRecordUpdate) -> dict[str, An
 
 
 @router.delete("/records/{record_id}")
-async def delete_record(record_id: str) -> dict[str, Any]:
+async def delete_record(record_id: RecordId) -> dict[str, Any]:
     """Remove um registo DNS."""
     token, zone_id = _require_config()
     async with _client(token) as client:

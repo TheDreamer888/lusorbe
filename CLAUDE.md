@@ -51,9 +51,8 @@ poetry run uvicorn src.app.main:app --reload   # http://localhost:8000
 ```
 Requires a `.env` in this directory with at least `SECRET_KEY`, `SESSION_ENC_KEY`,
 `SESSION_JWT_SECRET` — the app refuses to boot in production without `SECRET_KEY`
-(`settings.require_secret_key()` in `src/app/config.py`). No test suite exists yet
-despite pytest/pytest-asyncio/pytest-cov being declared as dev dependencies; CI only
-runs `python -m compileall`. Dev-dependency scanners available but not wired into CI:
+(`settings.require_secret_key()` in `src/app/config.py`). Tests: `poetry run python -m pytest -q`
+(auth routes, app startup, DNS permissions), also run by CI. Dev-dependency scanners available but not wired into CI:
 ```bash
 poetry run bandit -r src
 poetry run pip-audit   # (install separately: not a poetry dependency)
@@ -167,7 +166,7 @@ when logging request/response bodies.
 Four independent jobs, each scoped to one part of the tree — a change to one
 service doesn't need the others' toolchains to pass:
 - **frontend**: `pnpm install --frozen-lockfile --ignore-scripts` → lint → build
-- **python**: Poetry install → `python -m compileall` (no tests currently run in CI)
+- **python**: Poetry install → `python -m compileall` e `python -m pytest`
 - **rust**: `cargo check --locked` → `cargo test --locked`
 - **dotnet**: `dotnet restore` → `dotnet build --configuration Release`
 

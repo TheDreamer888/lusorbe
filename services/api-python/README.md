@@ -49,3 +49,11 @@ python ../../infra/scripts/check-cert-expiry.py api.exemplo.com app.exemplo.com
 ```
 
 Alerta (exit code != 0) quando um certificado expira em menos de 15 dias.
+
+## Autorização e testes
+
+- `/api/dns/*` exige sessão e um email em `DNS_ADMIN_EMAILS` (separados por vírgulas). Com a lista vazia, ninguém entra.
+- Define `ENV=development` em local. Sem `ENV`, os cookies exigem HTTPS.
+- Define `AUTH_ENUM_SECRET` em produção, com um valor fixo.
+- Contas, chaves e códigos ficam em memória: perdem-se quando a API reinicia e só servem uma instância.
+- Testes: `poetry run python -m pytest -q`.
