@@ -55,7 +55,7 @@ Requires a `.env` in this directory with at least `SECRET_KEY`, `SESSION_ENC_KEY
 (auth routes, app startup, DNS permissions), also run by CI. Dev-dependency scanners available but not wired into CI:
 ```bash
 poetry run bandit -r src
-poetry run pip-audit   # (install separately: not a poetry dependency)
+poetry run pip-audit
 ```
 
 ### API Rust (`services/api-rust`)
