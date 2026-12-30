@@ -3,7 +3,7 @@
 
 services:
   postgres:
-    image: postgres:16.4-alpine
+    image: postgres:16-alpine
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-protectia}
@@ -20,7 +20,7 @@ services:
       retries: 10
 
   redis:
-    image: redis:7.4.2-alpine
+    image: redis:7.4-alpine
     restart: unless-stopped
     command: ["redis-server", "--appendonly", "yes", "--requirepass", "${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}"]
     ports:

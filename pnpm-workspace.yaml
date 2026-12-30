@@ -26,3 +26,7 @@ blockExoticSubdeps: true
 
 allowBuilds:
   esbuild: false
+
+# source-map-js < 1.2.2: bloqueio do processo com mapas preparados (vem através do postcss)
+overrides:
+  source-map-js: '^1.2.2'
