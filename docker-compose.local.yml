@@ -1,0 +1,8 @@
+# Sobreposição exclusiva do ambiente local.
+services:
+  api-python:
+    environment:
+      DNS_ADMIN_EMAILS: ""
+      CLOUDFLARE_API_TOKEN: ""
+      CLOUDFLARE_ZONE_ID: ""
+      CLOUDFLARE_ACCOUNT_ID: ""

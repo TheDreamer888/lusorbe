@@ -5,9 +5,24 @@ Monorepo: `apps/` · `services/` · `infra/`
 ## Instalação rápida
 
 ```bash
-cp .env.example .env          # edita POSTGRES_PASSWORD, REDIS_PASSWORD, secrets
-bash infra/scripts/setup.sh  # ou: pnpm run setup
+# Instalação nova em Linux, macOS ou WSL, num sistema de ficheiros POSIX
+python3 infra/scripts/init_env.py
+docker compose -f docker-compose.yml -f docker-compose.local.yml up --build -d
+curl -fsS http://127.0.0.1:8000/health
 ```
+
+O gerador exige Python 3.9+ e cria dois ficheiros privados (modo 600).
+O `.env` da raiz contém as palavras-passe locais do PostgreSQL e Redis.
+`services/api-python/.env` contém as chaves da API e é lido pelo Compose.
+Não copies o modelo da raiz para a API. Em instalações existentes, verifica os
+dois ficheiros manualmente. Não apagues as chaves nem os volumes para repetir a instalação.
+O gerador preserva ficheiros existentes e recusa configurações parciais.
+
+A sobreposição local desativa a administração DNS e as credenciais Cloudflare.
+As contas continuam em memória e perdem-se ao reiniciar a API.
+Para parar sem eliminar os volumes, usa
+`docker compose -f docker-compose.yml -f docker-compose.local.yml down`.
+Para o frontend fora do Docker, instala as dependências com `bash infra/scripts/setup.sh`.
 
 ### Opção A — só frontend (mais rápido)
 
@@ -19,7 +34,7 @@ pnpm run dev
 API Python à parte (opcional):
 
 ```bash
-cd services/api-python && poetry install && poetry run uvicorn src.app.main:app --reload
+cd services/api-python && poetry install && poetry run uvicorn src.app.main:app --env-file .env --reload
 ```
 
 ### Opção B — stack core (Docker, sem Rust/.NET)
