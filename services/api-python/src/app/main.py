@@ -1,3 +1,9 @@
+import os
+
+from src.key_policy import validate
+
+validate(os.environ)
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 

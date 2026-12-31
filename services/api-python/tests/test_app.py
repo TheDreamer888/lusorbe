@@ -2,15 +2,12 @@
 import os
 
 os.environ["ENV"] = "development"
-os.environ.setdefault("SESSION_JWT_SECRET", "x" * 40)
 os.environ["PUBLIC_FRONTEND_URL"] = "http://localhost:5173"
 
 import httpx
 import pytest
-from cryptography.fernet import Fernet
 from fastapi.testclient import TestClient
 
-os.environ.setdefault("SESSION_ENC_KEY", Fernet.generate_key().decode())
 
 from src.app.auth.recovery import check_code, hash_code
 from src.app.auth.store import store

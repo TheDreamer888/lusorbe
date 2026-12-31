@@ -3,16 +3,12 @@ import os
 import time
 
 os.environ["ENV"] = "development"  # cookies sem Secure para o TestClient (http)
-os.environ.setdefault("SESSION_JWT_SECRET", "x" * 40)
-os.environ.setdefault("SESSION_ENC_KEY", "ZmFrZS1rZXktZm9yLXRlc3RzLW9ubHktMzItYnl0ZXM=")
 os.environ["PUBLIC_FRONTEND_URL"] = "http://localhost:5173"
 
 import pytest
-from cryptography.fernet import Fernet
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-os.environ["SESSION_ENC_KEY"] = Fernet.generate_key().decode()
 
 from src.app.auth import routes
 from src.app.auth.ratelimit import RateLimiter

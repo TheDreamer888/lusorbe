@@ -24,6 +24,30 @@ Para parar sem eliminar os volumes, usa
 `docker compose -f docker-compose.yml -f docker-compose.local.yml down`.
 Para o frontend fora do Docker, instala as dependências com `bash infra/scripts/setup.sh`.
 
+### Validação e rotação local
+
+Usa o gerador para criar valores independentes. A configuração local exige
+32 bytes por segredo, em Base64 URL-safe com preenchimento para SESSION_ENC_KEY
+e 64 caracteres hexadecimais para os restantes. Usa uma linha NOME=valor por
+entrada, sem aspas nos segredos. A validação de formato não comprova aleatoriedade.
+Em instalações anteriores, verifica as credenciais dos serviços de dados antes
+de migrar. Alterar a palavra-passe no ficheiro não atualiza os volumes existentes.
+
+Para renovar SECRET_KEY, SESSION_ENC_KEY, SESSION_JWT_SECRET e AUTH_ENUM_SECRET,
+para a instância e executa os comandos seguintes individualmente. Confirma com
+RODAR apenas se aceitares encerrar sessões e perder as contas em memória no
+reinício. O processo substitui o ficheiro da API de forma atómica e mantém os
+outros campos. Não cria cópias das chaves antigas. Se cancelares, volta a
+iniciar a instância com os valores anteriores.
+
+```bash
+python3 infra/scripts/local_stack.py stop
+python3 infra/scripts/init_env.py --rotate-api
+python3 infra/scripts/local_stack.py start
+```
+
+Para testar sem tocar nos teus ficheiros, usa `python3 infra/scripts/test_keys.py`.
+
 ### Opção A — só frontend (mais rápido)
 
 ```bash
