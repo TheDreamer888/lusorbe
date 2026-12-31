@@ -1,0 +1,31 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Lusorbe: Iniciar e verificar",
+      "type": "process",
+      "command": "python3",
+      "args": [
+        "infra/scripts/local_stack.py",
+        "start"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Lusorbe: Parar",
+      "type": "process",
+      "command": "python3",
+      "args": [
+        "infra/scripts/local_stack.py",
+        "stop"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    }
+  ]
+}

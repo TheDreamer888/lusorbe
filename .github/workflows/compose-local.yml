@@ -1,0 +1,25 @@
+name: Teste local do Lusorbe
+on:
+  push:
+    branches: [setup/compose-local-seguro]
+    paths:
+      - '.github/workflows/compose-local.yml'
+      - 'infra/scripts/*.py'
+      - 'docker-compose*.yml'
+      - 'services/api-python/**'
+      - 'apps/frontend/**'
+permissions:
+  contents: read
+jobs:
+  compose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Arrancar e testar em ambiente temporário
+        run: python3 infra/scripts/local_stack.py start
+      - name: Parar serviços
+        if: always()
+        run: python3 infra/scripts/local_stack.py stop
